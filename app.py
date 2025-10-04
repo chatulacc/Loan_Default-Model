@@ -1,6 +1,7 @@
 import streamlit as st
 import pickle
 import numpy as np
+import matplotlib.pyplot as plt
 
 # Load model & scaler
 model = pickle.load(open("loan_default_model.pkl", "rb"))
@@ -73,3 +74,22 @@ if st.button("🔮 Predict Loan Default"):
 
     # Add a small progress bar visualization
     st.progress(int(proba*100))
+
+    # Visualization: Bar chart of probabilities
+    fig, ax = plt.subplots(figsize=(6, 4))
+    categories = ['Default', 'No Default']
+    probabilities = [proba, 1 - proba]
+    colors = ['red' if pred == 1 else 'lightcoral', 'green' if pred == 0 else 'lightgreen']
+    bars = ax.bar(categories, probabilities, color=colors)
+    ax.set_ylabel('Probability')
+    ax.set_title('Loan Default Probability')
+    ax.set_ylim(0, 1)
+
+    # Add value labels on bars
+    for bar, prob in zip(bars, probabilities):
+        height = bar.get_height()
+        ax.text(bar.get_x() + bar.get_width()/2., height,
+                f'{prob:.2%}', ha='center', va='bottom')
+
+    plt.tight_layout()
+    st.pyplot(fig)
