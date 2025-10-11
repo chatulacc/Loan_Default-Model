@@ -1,39 +1,49 @@
-# app.py
 import streamlit as st
 import pandas as pd
 import joblib
+import numpy as np
 
-# Load the trained Random Forest model
+# ===============================
+# Load Model & Encoders
+# ===============================
 rf_model = joblib.load("random_forest_model.pkl")
+label_encoders = joblib.load("label_encoders.pkl")
 
-# Title
-st.title("Auto Loan Default Prediction")
-st.write("Enter borrower details to predict the likelihood of loan default.")
+# Feature lists (must match training)
+numeric_features = ['Age', 'Income', 'LoanAmount', 'CreditScore',
+                    'MonthsEmployed', 'NumCreditLines', 'InterestRate',
+                    'LoanTerm', 'DTIRatio']
+categorical_features = ['Education', 'EmploymentType', 'MaritalStatus',
+                        'HasMortgage', 'HasDependents', 'LoanPurpose', 'HasCoSigner']
 
-# Input fields (example features, adjust to your dataset)
-loan_amount = st.number_input("Loan Amount", min_value=1000, max_value=1000000, value=50000)
-interest_rate = st.number_input("Interest Rate (%)", min_value=0.1, max_value=25.0, value=5.0)
-loan_term = st.number_input("Loan Term (months)", min_value=6, max_value=360, value=60)
-borrower_income = st.number_input("Borrower Income", min_value=1000, max_value=1000000, value=50000)
-credit_score = st.number_input("Credit Score", min_value=300, max_value=850, value=650)
+# ===============================
+# Streamlit Frontend
+# ===============================
+st.title("📊 Loan Default Prediction System")
+st.write("Fill in the details to predict loan approval risk.")
 
-# Button to predict
-if st.button("Predict"):
-    # Create input dataframe
-    input_data = pd.DataFrame({
-        "loan_amount": [loan_amount],
-        "interest_rate": [interest_rate],
-        "loan_term": [loan_term],
-        "borrower_income": [borrower_income],
-        "credit_score": [credit_score]
-    })
+# Create input fields
+inputs = {}
+for feature in numeric_features:
+    inputs[feature] = st.number_input(f"Enter {feature}", min_value=0.0, step=1.0)
 
-    # Make prediction
-    prediction = rf_model.predict(input_data)[0]
-    prediction_proba = rf_model.predict_proba(input_data)[0][1]
+for feature in categorical_features:
+    options = label_encoders[feature].classes_
+    choice = st.selectbox(f"Select {feature}", options)
+    # Encode using same encoder
+    inputs[feature] = label_encoders[feature].transform([choice])[0]
 
-    # Display results
+# Convert to DataFrame
+input_df = pd.DataFrame([inputs])
+
+# ===============================
+# Prediction
+# ===============================
+if st.button("🔮 Predict Loan Risk"):
+    prediction = rf_model.predict(input_df)[0]
+    prob = rf_model.predict_proba(input_df)[0][1]  # Probability of default
+
     if prediction == 1:
-        st.error(f"The borrower is likely to default. (Probability: {prediction_proba:.2f})")
+        st.error(f"❌ Loan likely to DEFAULT. Risk Score: {prob:.2f}")
     else:
-        st.success(f"The borrower is unlikely to default. (Probability: {prediction_proba:.2f})")
+        st.success(f"✅ Loan likely to be REPAID. Risk Score: {prob:.2f}")
